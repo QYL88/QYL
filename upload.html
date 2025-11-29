@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上传软件 - 软件发布站</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>软件发布站</h1>
+            <nav>
+                <ul>
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/software-list.html">软件分类</a></li>
+                    <li><a href="/upload">上传软件</a></li>
+                    <li><a href="/about.html">关于我们</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    
+    <main>
+        <section class="hero" style="padding: 50px 0;">
+            <div class="container">
+                <div class="software-upload-form" style="max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <h1 style="color: #4a86e8; text-align: center; margin-bottom: 30px;">上传软件文件</h1>
+                    <form id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label for="softwareName" style="display: block; margin-bottom: 8px; font-weight: bold;">软件名称:</label>
+                            <input type="text" id="softwareName" name="softwareName" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                        </div>
+                        
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label for="softwareDescription" style="display: block; margin-bottom: 8px; font-weight: bold;">软件描述:</label>
+                            <textarea id="softwareDescription" name="softwareDescription" rows="4" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;" placeholder="请输入软件的详细描述..."></textarea>
+                        </div>
+                        
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label for="softwareCategory" style="display: block; margin-bottom: 8px; font-weight: bold;">软件分类:</label>
+                            <select id="softwareCategory" name="softwareCategory" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                                <option value="工具软件">工具软件</option>
+                                <option value="系统工具">系统工具</option>
+                                <option value="图像处理">图像处理</option>
+                                <option value="办公软件">办公软件</option>
+                                <option value="媒体播放">媒体播放</option>
+                                <option value="网络工具">网络工具</option>
+                                <option value="安全软件">安全软件</option>
+                                <option value="游戏娱乐">游戏娱乐</option>
+                                <option value="开发工具">开发工具</option>
+                                <option value="其他软件">其他软件</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label for="softwareVersion" style="display: block; margin-bottom: 8px; font-weight: bold;">软件版本:</label>
+                            <input type="text" id="softwareVersion" name="softwareVersion" placeholder="例如: 1.0.0" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                        </div>
+                        
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label for="softwareFile" style="display: block; margin-bottom: 8px; font-weight: bold;">选择软件文件:</label>
+                            <input type="file" id="softwareFile" name="softwareFile" accept=".exe,.zip,.rar,.msi,.dmg,.deb,.rpm,.pkg,.app,.apk" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                            <small style="color: #666; display: block; margin-top: 5px;">支持的文件格式: EXE, ZIP, RAR, MSI, DMG, DEB, RPM, PKG, APP, APK</small>
+                        </div>
+                        
+                        <div id="fileInfo" style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
+                            <p><strong>文件信息:</strong></p>
+                            <p id="fileName">文件名: -</p>
+                            <p id="fileSize">大小: -</p>
+                        </div>
+                        
+                        <button type="submit" id="uploadBtn" style="background: linear-gradient(45deg, #4a86e8, #6d9eeb); color: white; padding: 12px 30px; border: none; border-radius: 50px; cursor: pointer; font-size: 1rem; font-weight: 600; width: 100%;">上传软件</button>
+                    </form>
+                    
+                    <div id="uploadProgress" style="display: none; margin-top: 20px;">
+                        <h3>上传进度</h3>
+                        <div class="progress-bar" style="width: 100%; height: 20px; background: #e0e0e0; border-radius: 10px; margin: 10px 0; overflow: hidden;">
+                            <div id="progressFill" class="progress-fill" style="height: 100%; background: #4a86e8; width: 0%; transition: width 0.3s ease;"></div>
+                        </div>
+                        <p id="progressText" class="progress-text" style="font-weight: bold; color: #333; text-align: center;">0%</p>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 20px;">
+                        <a href="/" style="display: inline-block; color: #4a86e8; text-decoration: none;">← 返回首页</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <script>
+        document.getElementById('softwareFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // 检查文件大小
+                const maxSize = 200 * 1024 * 1024; // 200MB
+                if (file.size > maxSize) {
+                    alert('文件大小不能超过200MB');
+                    e.target.value = '';
+                    document.getElementById('fileInfo').style.display = 'none';
+                    return;
+                }
+                
+                document.getElementById('fileName').textContent = '文件名: ' + file.name;
+                document.getElementById('fileSize').textContent = '大小: ' + (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+                document.getElementById('fileInfo').style.display = 'block';
+            }
+        });
+        
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = document.getElementById('uploadBtn');
+            const progressDiv = document.getElementById('uploadProgress');
+            
+            // 验证表单
+            if (!formData.get('softwareName') || !formData.get('softwareFile')) {
+                alert('请填写所有必填字段');
+                return;
+            }
+            
+            // 显示进度条
+            progressDiv.style.display = 'block';
+            submitBtn.disabled = true;
+            submitBtn.textContent = '上传中...';
+            
+            // 创建真正的上传进度跟踪
+            const xhr = new XMLHttpRequest();
+            
+            // 监听上传进度
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    document.getElementById('progressFill').style.width = percentComplete + '%';
+                    document.getElementById('progressText').textContent = Math.round(percentComplete) + '%';
+                }
+            });
+            
+            // 上传完成处理
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 200) {
+                    document.getElementById('progressFill').style.width = '100%';
+                    document.getElementById('progressText').textContent = '100%';
+                    setTimeout(() => {
+                        document.body.innerHTML = xhr.response;
+                    }, 500);
+                } else {
+                    alert('上传失败，请重试');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '上传软件';
+                    progressDiv.style.display = 'none';
+                }
+            });
+            
+            // 上传错误处理
+            xhr.addEventListener('error', function() {
+                alert('上传出错，请检查网络连接或稍后重试');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '上传软件';
+                progressDiv.style.display = 'none';
+            });
+            
+            // 发送请求
+            xhr.open('POST', '/upload');
+            xhr.send(formData);
+        });
+    </script>
+</body>
+</html>

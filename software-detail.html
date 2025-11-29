@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="title">软件详情 - 软件发布站</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>软件发布站</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="software-list.html">软件分类</a></li>
+                    <li><a href="/upload">上传软件</a></li>
+                    <li><a href="about.html">关于我们</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="software-detail">
+            <div class="container" id="softwareDetailContainer">
+                <div class="software-detail-content">
+                    <div class="software-detail-img">
+                        <img id="softwareIcon" src="https://via.placeholder.com/200x200/4a86e8/ffffff?text=软件" alt="软件图标">
+                    </div>
+                    <div class="software-detail-info">
+                        <h2 id="softwareName">加载中...</h2>
+                        <div class="software-detail-meta">
+                            <span class="version">版本: <span id="softwareVersion">-</span></span>
+                            <span class="size">大小: <span id="softwareSize">-</span></span>
+                            <span class="category">分类: <span id="softwareCategory">-</span></span>
+                            <span class="date">上传日期: <span id="uploadDate">-</span></span>
+                        </div>
+                        <div class="software-detail-desc">
+                            <p id="softwareDescription">正在加载软件描述...</p>
+                        </div>
+                        <div class="software-detail-actions">
+                            <button id="downloadBtn" class="btn">下载软件</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 软件发布站. 保留所有权利.</p>
+        </div>
+    </footer>
+
+    <script>
+        // 从URL参数获取软件ID
+        function getParameterByName(name, url = window.location.href) {
+            name = name.replace(/[[\]]/g, '\\$&');
+            const regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'),
+                results = regex.exec(url);
+            if (!results) return null;
+            if (!results[2]) return '';
+            return decodeURIComponent(results[2].replace(/\+/g, ' '));
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            return new Date(dateString).toLocaleDateString('zh-CN', options);
+        }
+
+        // 加载软件详情
+        function loadSoftwareDetail() {
+            const softwareId = getParameterByName('id');
+            if (!softwareId) {
+                document.getElementById('softwareDetailContainer').innerHTML = '<div class="container"><p>未指定软件ID</p></a>';
+                return;
+            }
+
+            // 发送API请求获取软件详情
+            fetch(`/api/software/${softwareId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('软件未找到');
+                    }
+                    return response.json();
+                })
+                .then(software => {
+                    // 更新页面内容
+                    document.getElementById('title').textContent = software.name + ' - 软件发布站';
+                    document.getElementById('softwareName').textContent = software.name;
+                    document.getElementById('softwareVersion').textContent = software.version;
+                    document.getElementById('softwareSize').textContent = formatFileSize(software.size);
+                    document.getElementById('softwareCategory').textContent = software.category;
+                    document.getElementById('uploadDate').textContent = formatDate(software.uploadDate);
+                    document.getElementById('softwareDescription').textContent = software.description;
+                    
+                    // 更新下载按钮事件
+                    document.getElementById('downloadBtn').onclick = function() {
+                        // 发送下载请求增加下载次数
+                        fetch(`/api/software/${softwareId}/download`, { method: 'POST' })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    // 直接开始下载
+                                    window.location.href = data.downloadUrl;
+                                } else {
+                                    alert('下载失败');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('下载错误:', error);
+                                alert('下载失败');
+                            });
+                    };
+                })
+                .catch(error => {
+                    console.error('错误:', error);
+                    document.getElementById('softwareDetailContainer').innerHTML = '<div class="container"><p>软件信息加载失败</p></div>';
+                });
+        }
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', loadSoftwareDetail);
+    </script>
+</body>
+</html>

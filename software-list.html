@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>软件列表 - 软件发布站</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>软件发布站</h1>
+            <nav>
+                <ul>
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/software-list.html">软件分类</a></li>
+                    <li><a href="/upload">上传软件</a></li>
+                    <li><a href="/about.html">关于我们</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    
+    <main>
+        <section class="software-list">
+            <div class="container">
+                <h3>所有软件</h3>
+                
+                <div class="category-filters">
+                    <button class="category-btn active" data-category="all">全部</button>
+                    <button class="category-btn" data-category="工具软件">工具软件</button>
+                    <button class="category-btn" data-category="系统工具">系统工具</button>
+                    <button class="category-btn" data-category="图像处理">图像处理</button>
+                    <button class="category-btn" data-category="办公软件">办公软件</button>
+                    <button class="category-btn" data-category="媒体播放">媒体播放</button>
+                    <button class="category-btn" data-category="网络工具">网络工具</button>
+                    <button class="category-btn" data-category="安全软件">安全软件</button>
+                    <button class="category-btn" data-category="游戏娱乐">游戏娱乐</button>
+                    <button class="category-btn" data-category="开发工具">开发工具</button>
+                    <button class="category-btn" data-category="其他软件">其他软件</button>
+                </div>
+                
+                <div id="softwareList" class="software-grid">
+                    <!-- 软件列表将通过JavaScript动态加载 -->
+                </div>
+                
+                <div id="loadingMessage" style="text-align: center; padding: 40px; display: none;">
+                    <h3>正在加载软件列表...</h3>
+                </div>
+                
+                <div id="noSoftwareMessage" style="text-align: center; padding: 40px; display: none;">
+                    <h3>暂无软件</h3>
+                    <p>还没有上传任何软件，请稍后再来查看</p>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <script>
+        // 获取软件列表
+        async function loadSoftwareList() {
+            const softwareList = document.getElementById('softwareList');
+            const loadingMessage = document.getElementById('loadingMessage');
+            const noSoftwareMessage = document.getElementById('noSoftwareMessage');
+            
+            loadingMessage.style.display = 'block';
+            softwareList.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/software');
+                const softwareData = await response.json();
+                
+                loadingMessage.style.display = 'none';
+                
+                if (softwareData.length === 0) {
+                    noSoftwareMessage.style.display = 'block';
+                    return;
+                } else {
+                    noSoftwareMessage.style.display = 'none';
+                }
+                
+                // 创建软件卡片
+                softwareData.forEach(software => {
+                    const softwareCard = document.createElement('div');
+                    softwareCard.className = 'software-card';
+                    softwareCard.innerHTML = `
+                        <div style="width: 80px; height: 80px; background: linear-gradient(45deg, #4a86e8, #6d9eeb); margin: 0 auto 15px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem;">
+                            ${getSoftwareIcon(software.originalFilename)}
+                        </div>
+                        <h4>${software.name}</h4>
+                        <p style="color: #666; margin-bottom: 15px; height: 60px; overflow: hidden;">${software.description || '暂无描述'}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="color: #777; font-size: 0.9rem;">
+                                <div style="margin-bottom: 5px;">${software.version || '版本: -'}</div>
+                                <div>\${(software.size / (1024 * 1024)).toFixed(2)} MB</div>
+                            </div>
+                            <a href="#" onclick="downloadSoftware(\${software.id}); return false;" class="btn" style="padding: 8px 15px; font-size: 0.9rem;">下载</a>
+                        </div>
+                        <div style="position: absolute; bottom: 10px; right: 15px; font-size: 0.8rem; color: #999;">
+                            \${software.downloadCount || 0} 次下载
+                        </div>
+                    `;
+                    softwareList.appendChild(softwareCard);
+                });
+                
+                // 保存软件数据用于分类过滤
+                window.softwareData = softwareData;
+            } catch (error) {
+                loadingMessage.style.display = 'none';
+                noSoftwareMessage.innerHTML = '<h3>加载失败</h3><p>无法加载软件列表，请稍后重试</p>';
+                noSoftwareMessage.style.display = 'block';
+                console.error('加载软件列表失败:', error);
+            }
+        }
+        
+        // 获取软件图标
+        function getSoftwareIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            switch(ext) {
+                case 'exe':
+                case 'msi':
+                    return '💻';
+                case 'zip':
+                case 'rar':
+                    return '📦';
+                case 'pdf':
+                    return '📄';
+                case 'jpg':
+                case 'png':
+                case 'gif':
+                    return '🖼️';
+                default:
+                    return '📁';
+            }
+        }
+        
+        // 下载软件
+        async function downloadSoftware(id) {
+            try {
+                const response = await fetch(`/api/software/\${id}/download`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.downloadUrl) {
+                        // 创建一个临时链接来触发下载
+                        const link = document.createElement('a');
+                        link.href = data.downloadUrl;
+                        link.target = '_blank';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+                } else {
+                    alert('下载失败，请稍后重试');
+                }
+            } catch (error) {
+                console.error('下载失败:', error);
+                alert('下载失败，请稍后重试');
+            }
+        }
+        
+        // 分类过滤
+        document.querySelectorAll('.category-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                // 更新活动按钮
+                document.querySelectorAll('.category-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                const category = this.getAttribute('data-category');
+                filterSoftware(category);
+            });
+        });
+        
+        // 过滤软件
+        function filterSoftware(category) {
+            if (!window.softwareData) return;
+            
+            const softwareList = document.getElementById('softwareList');
+            softwareList.innerHTML = '';
+            
+            let filteredSoftware = window.softwareData;
+            if (category !== 'all') {
+                filteredSoftware = window.softwareData.filter(software => software.category === category);
+            }
+            
+            if (filteredSoftware.length === 0) {
+                softwareList.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px;"><h3>该分类下暂无软件</h3></div>';
+                return;
+            }
+            
+            filteredSoftware.forEach(software => {
+                const softwareCard = document.createElement('div');
+                softwareCard.className = 'software-card';
+                softwareCard.innerHTML = `
+                    <div style="width: 80px; height: 80px; background: linear-gradient(45deg, #4a86e8, #6d9eeb); margin: 0 auto 15px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem;">
+                        ${getSoftwareIcon(software.originalFilename)}
+                    </div>
+                    <h4>${software.name}</h4>
+                    <p style="color: #666; margin-bottom: 15px; height: 60px; overflow: hidden;">${software.description || '暂无描述'}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="color: #777; font-size: 0.9rem;">
+                            <div style="margin-bottom: 5px;">${software.version || '版本: -'}</div>
+                            <div>\${(software.size / (1024 * 1024)).toFixed(2)} MB</div>
+                        </div>
+                        <a href="#" onclick="downloadSoftware(\${software.id}); return false;" class="btn" style="padding: 8px 15px; font-size: 0.9rem;">下载</a>
+                    </div>
+                    <div style="position: absolute; bottom: 10px; right: 15px; font-size: 0.8rem; color: #999;">
+                        \${software.downloadCount || 0} 次下载
+                    </div>
+                `;
+                softwareList.appendChild(softwareCard);
+            });
+        }
+        
+        // 页面加载时获取软件列表
+        document.addEventListener('DOMContentLoaded', loadSoftwareList);
+    </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>软件发布站 - 精品软件下载</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>软件发布站</h1>
+            <nav>
+                <ul>
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/software-list.html">软件分类</a></li>
+                    <li><a href="/upload">上传软件</a></li>
+                    <li><a href="/about.html">关于我们</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <h2>发现和分享优质软件</h2>
+                <p>一个开放的软件发布和下载平台，为开发者和用户提供便捷的软件分享服务</p>
+                <div class="search-box" style="margin-top: 30px; justify-content: center;">
+                    <input type="text" id="searchInput" placeholder="搜索软件..." style="max-width: 400px;">
+                    <button id="searchBtn" style="margin-left: 10px;">搜索</button>
+                </div>
+                <div style="margin-top: 20px; text-align: center;">
+                    <a href="/upload" class="btn" style="display: inline-block; margin: 0 10px;">上传软件</a>
+                    <a href="software-list.html" class="btn" style="display: inline-block; margin: 0 10px; background: linear-gradient(45deg, #e06666, #e76581);">浏览软件</a>
+                </div>
+            </div>
+        </section>
+        
+        <section class="featured-software">
+            <div class="container">
+                <h3>最新上传的软件</h3>
+                <div class="software-grid" id="latestSoftware">
+                    <div id="loadingMessage" style="text-align: center; padding: 40px; grid-column: 1 / -1;">
+                        <p>正在加载最新软件...</p>
+                    </div>
+                    <!-- 最新软件列表将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 软件发布站. 保留所有权利.</p>
+        </div>
+    </footer>
+
+    <script>
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 获取最新上传的软件
+        function loadLatestSoftware() {
+            fetch('/api/software')
+                .then(response => response.json())
+                .then(softwareList => {
+                    // 按上传日期排序，取最新的4个
+                    const latestSoftware = softwareList
+                        .sort((a, b) => new Date(b.uploadDate) - new Date(a.uploadDate))
+                        .slice(0, 4);
+                    
+                    displayLatestSoftware(latestSoftware);
+                })
+                .catch(error => {
+                    console.error('错误:', error);
+                    document.getElementById('loadingMessage').innerHTML = '<p>最新软件加载失败</p>';
+                });
+        }
+
+        // 显示最新软件
+        function displayLatestSoftware(softwareList) {
+            const container = document.getElementById('latestSoftware');
+            const loadingMessage = document.getElementById('loadingMessage');
+            
+            if (softwareList.length === 0) {
+                loadingMessage.innerHTML = '<p>暂无软件，请上传第一个软件！</p>';
+                return;
+            }
+            
+            loadingMessage.style.display = 'none';
+            
+            // 生成软件卡片HTML
+            const softwareHTML = softwareList.map(software => `
+                <div class="software-card">
+                    <img src="https://via.placeholder.com/120x120/4a86e8/ffffff?text=${software.name.charAt(0)}" alt="${software.name}">
+                    <h4>${software.name}</h4>
+                    <p>${software.description.substring(0, 60)}${software.description.length > 60 ? '...' : ''}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
+                        <span style="font-size: 0.9rem; color: #666;">${formatFileSize(software.size)}</span>
+                        <a href="software-detail.html?id=${software.id}" class="btn">下载</a>
+                    </div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = softwareHTML;
+        }
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', loadLatestSoftware);
+    </script>
+</body>
+</html>
